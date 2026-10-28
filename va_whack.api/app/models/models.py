@@ -41,6 +41,12 @@ class Player(Base):
 
     email = Column(String(320), unique=True, index=True, nullable=False)
 
+    # Login credentials. Nullable because players registered before login moved to username and password have
+    # neither, and such a row simply cannot sign in until it is given them.
+    username = Column(String(100), unique=True, index=True, nullable=True)
+
+    hashed_password = Column(String(255), nullable=True)
+
     age_group = Column(String(50))
 
     is_verified = Column(Boolean, default=False, nullable=False)
