@@ -7,18 +7,29 @@
 from sqlalchemy.orm import Session
 from ..models import models
 from ..schemas import schemas
+from ..core import security
 
 # Retrieves a player from the database by their email address.
 def get_by_email(db: Session, email: str):
     return db.query(models.Player).filter(models.Player.email == email).first()
+
+# Retrieves a player from the database by their username, which is what they log in with.
+def get_by_username(db: Session, username: str):
+    return db.query(models.Player).filter(models.Player.username == username).first()
 
 # Retrieves a player from the database by their unique ID.
 def get_by_id(db: Session, player_id: int):
     return db.query(models.Player).filter(models.Player.id == player_id).first()
 
 # Creates a new player record in the database.
+#
+# The password is hashed here and the plain text discarded, and the account is created ready to use: there is
+# no emailed PIN left to confirm, so leaving is_verified False would lock every new player out.
 def create(db: Session, player: schemas.PlayerRegisterRequest):
-    db_player = models.Player(**player.dict(), is_verified=False)
+    fields = player.model_dump()
+    password = fields.pop("password")
+
+    db_player = models.Player(**fields, hashed_password=security.hash_password(password), is_verified=True)
     db.add(db_player)
     db.commit()
     # Refresh the object to get the ID assigned by the database

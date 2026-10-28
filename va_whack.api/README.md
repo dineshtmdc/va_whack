@@ -8,12 +8,12 @@ This project contains the back-end API for the "Vision Testing App with Gamifica
 
 This API serves as the central hub for the application, with the following key responsibilities:
 
-- **Player Management:** Handles new player registration and a secure, passwordless login flow using one-time PINs sent via email.
+- **Player Management:** Handles registration and username/password login. Email is collected for reports and is not a login credential.
 - **Multi-Game Support:** Designed to process data from multiple types of visual acuity games (Engagement Mode, VA OKN Fast Mode & VA Scal Mode ).
 - **Data Processing:** Receives raw trial data from game sessions, validates it, and uses game-specific algorithms to calculate clinical metrics like logMAR scores.
 - **Data Persistence:** Securely stores all player information, game sessions, raw trial data, and calculated analysis results in a PostgreSQL database.
 - **AI-Powered Reporting:** Integrates with the OpenAI API to generate user-friendly, narrative summaries of a player's performance after each session.
-- **Email Notifications:** Uses SendGrid to deliver both authentication PINs and the final AI-generated summary reports directly to the player's email.
+- **Email Notifications:** Delivers summary reports to the player's saved email through the email service. Registration and login do not send email.
 
 ---
 
@@ -105,3 +105,38 @@ Open your web browser and go to the following URL to see the interactive API doc
 
 ---
 
+
+
+## Username and password authentication
+
+`POST /players/register` accepts `name`, `username`, `password`, `email`, and
+`age_group`. It creates an active account and returns an access token immediately.
+`POST /auth/token` accepts only `username` and `password`. Both responses include
+`access_token`, `name`, `email`, and `ageGroup`; email is profile data for reports.
+The old PIN request and verification endpoints are no longer available.
+
+Usernames are case-sensitive, trimmed, and limited to 100 characters. Passwords
+must contain at least 8 characters and at most 72 UTF-8 bytes and are stored as
+bcrypt hashes. Email remains required and unique at registration.
+
+Startup adds nullable credential columns and a unique username index to existing
+PostgreSQL databases. Existing players retain their email, ID, and game history,
+but PIN-only accounts need credentials assigned by an operator. After starting
+the updated API once, run from `va_whack.api`:
+
+```sh
+python -m app.db.set_credentials PLAYER_ID USERNAME
+```
+
+The command prompts for a password twice without echoing it. It also supports
+operator-assisted password resets; it never sends a PIN or changes report email.
+
+The existing development administrator seed uses `ADMIN_USERNAME`,
+`ADMIN_PASSWORD`, `ADMIN_EMAIL`, and `ADMIN_NAME`. Configure these before the
+first startup outside local development. This account has no special privileges.
+
+Run isolated authentication tests (no email or live database access):
+
+```sh
+python -m unittest discover -s tests -v
+```
