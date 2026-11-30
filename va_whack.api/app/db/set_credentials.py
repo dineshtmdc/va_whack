@@ -5,7 +5,9 @@ from getpass import getpass
 
 from ..core.security import hash_password
 from ..repository import player_repo
-from ..schemas.schemas import PlayerRegisterRequest
+from ..schemas.schemas import CredentialsRequest
+from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
 from .session import SessionLocal
 
 
@@ -18,21 +20,28 @@ def main():
     if password != getpass("Confirm password: "):
         parser.error("Passwords do not match")
 
+    try:
+        credentials = CredentialsRequest(username=args.username, password=password)
+    except ValidationError as error:
+        parser.error("; ".join(item["msg"] for item in error.errors(include_input=False)))
+
     with SessionLocal() as db:
         player = player_repo.get_by_id(db, args.player_id)
         if player is None:
             parser.error("Player not found")
-        credentials = PlayerRegisterRequest(
-            name=player.name, email=player.email, age_group=player.age_group,
-            username=args.username, password=password,
-        )
         owner = player_repo.get_by_username(db, credentials.username)
         if owner is not None and owner.id != player.id:
             parser.error("Username already taken")
         player.username = credentials.username
         player.hashed_password = hash_password(credentials.password)
         player.is_verified = True
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as error:
+            db.rollback()
+            if player_repo.is_unique_violation(error):
+                parser.error("Username already taken")
+            raise
     print("Credentials saved. The player can now sign in.")
 
 

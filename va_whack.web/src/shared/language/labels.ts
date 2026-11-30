@@ -28,6 +28,7 @@ export const labels = {
 		fetchFailed: 'Registration failed:',
 		invalidCredentials: 'Please enter your username and password.',
 		passwordTooShort: 'Password must be at least 8 characters.',
+		passwordTooLong: 'Password must be at most 72 UTF-8 bytes.',
 		langToggle: 'Māori',
 
 		gameTitle: 'Vision Science - Visual Acuity Assessment',
@@ -146,6 +147,7 @@ export const labels = {
 		fetchFailed: 'I rahua te rēhita:',
 		invalidCredentials: 'Whakauruhia tō ingoa kaiwhakamahi me tō kupuhipa.',
 		passwordTooShort: 'Me 8 pūāhua te roa o te kupuhipa.',
+		passwordTooLong: 'Kia kaua te kupuhipa e neke atu i te 72 paita UTF-8.',
 		langToggle: 'English',
 
 		gameTitle: 'Pūtaiao Tirohanga - Aromātai Tirohanga Mata',

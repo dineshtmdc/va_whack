@@ -22,12 +22,9 @@ class BaseCamelModel(BaseModel):
 # Schema for creating a new player.
 # This Pydantic model defines the data required for a player registration request.
 # ==============================================================================
-class PlayerRegisterRequest(BaseModel):
-    name: str
+class CredentialsRequest(BaseModel):
     username: str = Field(min_length=1, max_length=100)
     password: str = Field(min_length=8)
-    email: EmailStr
-    age_group: str
 
     @field_validator("username", mode="before")
     @classmethod
@@ -40,6 +37,13 @@ class PlayerRegisterRequest(BaseModel):
         if len(value.encode("utf-8")) > 72:
             raise ValueError("Password must be at most 72 UTF-8 bytes")
         return value
+
+
+class PlayerRegisterRequest(CredentialsRequest):
+    name: str
+    email: EmailStr
+    age_group: str
+
 # ==============================================================================
 # Schema for reading player data.
 # This Pydantic model defines the data shape for API responses containing player info.

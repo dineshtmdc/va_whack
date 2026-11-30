@@ -4,7 +4,7 @@
 # va_whack.api\app\models\models.py
 # ==============================================================================
 
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Enum
+from sqlalchemy import Column, BigInteger, Integer, String, Float, Boolean, DateTime, ForeignKey, Enum
 from sqlalchemy.orm import relationship
 
 from sqlalchemy.ext.declarative import declarative_base
@@ -46,6 +46,10 @@ class Player(Base):
     username = Column(String(100), unique=True, index=True, nullable=True)
 
     hashed_password = Column(String(255), nullable=True)
+
+    email_verified = Column(Boolean, default=False, nullable=False)
+    email_code_hash = Column(String(64), nullable=True)
+    email_code_expires_at = Column(BigInteger, nullable=True)
 
     age_group = Column(String(50))
 
@@ -305,4 +309,11 @@ class EngagementScoreSummary(Base):
  
     session = relationship("EngagementGame", back_populates="score")
 
- 
+
+
+class AuthRateLimit(Base):
+    """Shared fixed-window counters across API workers; stores hashed identifiers."""
+    __tablename__ = "auth_rate_limits"
+    key = Column(String(64), primary_key=True)
+    window_start = Column(BigInteger, nullable=False, index=True)
+    attempts = Column(Integer, nullable=False)

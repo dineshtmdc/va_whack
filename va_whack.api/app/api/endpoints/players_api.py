@@ -6,6 +6,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from datetime import timedelta
 
 from ...schemas import schemas
@@ -31,10 +32,18 @@ def register_player(player_in: schemas.PlayerRegisterRequest, db: Session = Depe
     if player_repo.get_by_username(db, username=player_in.username):
         raise HTTPException(status_code=400, detail="Username already taken")
 
-    new_player = player_repo.create(db=db, player=player_in)
+    try:
+        new_player = player_repo.create(db=db, player=player_in)
+    except IntegrityError as error:
+        db.rollback()
+        if not player_repo.is_unique_violation(error):
+            raise
+        if player_repo.get_by_email(db, email=player_in.email):
+            raise HTTPException(status_code=400, detail="Email already registered") from None
+        raise HTTPException(status_code=400, detail="Username already taken") from None
 
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = security.create_access_token(
-        data={"sub": str(new_player.id)}, expires_delta=access_token_expires
+        data={"sub": str(new_player.id), "pwd": security.password_version(new_player.hashed_password)}, expires_delta=access_token_expires
     )
     return {"access_token": access_token, "name": new_player.name, "email": new_player.email, "ageGroup": new_player.age_group}

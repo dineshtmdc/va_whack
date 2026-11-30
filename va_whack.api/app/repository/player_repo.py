@@ -9,6 +9,13 @@ from ..models import models
 from ..schemas import schemas
 from ..core import security
 
+
+def is_unique_violation(error):
+    original = error.orig
+    return (getattr(original, "sqlstate", None) == "23505"
+            or getattr(original, "pgcode", None) == "23505"
+            or getattr(original, "sqlite_errorcode", None) in (1555, 2067))
+
 # Retrieves a player from the database by their email address.
 def get_by_email(db: Session, email: str):
     return db.query(models.Player).filter(models.Player.email == email).first()

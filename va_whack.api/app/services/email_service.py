@@ -177,6 +177,17 @@ def build_common_email_template(player_name: str, content_html: str) -> str:
 """
 
 
+def send_report_email_confirmation(recipient_email: str, code: str):
+    html = (
+        "<h3>Confirm your report email</h3>"
+        "<p>Enter this code in your profile to enable emailed vision reports:</p>"
+        f"<h2>{code}</h2>"
+        "<p>This code expires in 15 minutes. It is not a login code.</p>"
+        "<p>If you did not request this, ignore this message.</p>"
+    )
+    return send_email(recipient_email, "Confirm your vision report email", html)
+
+
 # Sends a verification PIN email
 def send_verification_pin(user_name: str, recipient_email: str, pin: str):
     pin_html = f"""

@@ -68,7 +68,12 @@ export const Login = () => {
 				return;
 			}
 
-			if (password.length < MIN_PASSWORD_LENGTH) {
+			if (new TextEncoder().encode(password).length > 72) {
+				setErrorMessage(t.passwordTooLong);
+				return;
+			}
+
+			if (Array.from(password).length < MIN_PASSWORD_LENGTH) {
 				setErrorMessage(t.passwordTooShort);
 				return;
 			}
