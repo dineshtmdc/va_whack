@@ -1,20 +1,18 @@
 # ==============================================================================
 # This is the main entry point for the FastAPI application.
 # It creates the FastAPI app instance, includes the main API router,
-# and creates the database tables.
+# Schema setup is performed separately by the deployment operator.
 # va_whack.api\app\main.py
 # ==============================================================================
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .db.session import engine
-from app.models.models import Base 
-from .api.endpoints import players_api, auth_api, games_api
+from .db import bootstrap
+from .api.endpoints import players_api, auth_api, games_api, email_verification_api
 from .core.config import settings
 
-# This will create the database tables if they don't exist
-# For a production app, use Alembic for migrations instead.
-Base.metadata.create_all(bind=engine)
+# Schema setup is an explicit deployment step: python -m app.db.bootstrap.
+bootstrap.ensure_admin_user()
 
 app = FastAPI(
     title="Vision Testing App API",
@@ -37,6 +35,7 @@ app.add_middleware(
 
 # Include the endpoint routers
 app.include_router(players_api.router, prefix="/players", tags=["Players"])
+app.include_router(email_verification_api.router, prefix="/players", tags=["Report email"])
 app.include_router(auth_api.router, prefix="/auth", tags=["Authentication"])
 app.include_router(games_api.router, prefix="/api", tags=["Games API"])
 

@@ -15,11 +15,15 @@ export interface IAuthContext {
 	logout: () => void;
 }
 
-export interface IRequestPinPayload {
-	email: string;
+export interface ILoginPayload {
+	username: string;
+	password: string;
 }
 
-export interface IVerifyPinPayload {
+export interface IRegisterPayload {
+	name: string;
+	username: string;
+	password: string;
 	email: string;
-	pin: string;
+	age_group: string;
 }

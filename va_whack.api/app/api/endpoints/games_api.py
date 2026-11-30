@@ -2,7 +2,7 @@
 # This file defines the API endpoints for submitting different game sessions.
 # va_whack.api\app\api\endpoints\games_api.py
 # ==============================================================================
-from fastapi import APIRouter, Depends, BackgroundTasks
+from fastapi import APIRouter, Depends, BackgroundTasks, HTTPException
 from fastapi.responses import StreamingResponse
 from io import BytesIO
 from sqlalchemy.orm import Session, joinedload
@@ -192,6 +192,8 @@ def generate_and_email_ai_report(
     current_player: models.Player = Depends(get_current_player),
 ):
     """Generates AI summary and emails it to the player."""
+    if not current_player.email_verified:
+        raise HTTPException(status_code=403, detail="Confirm your report email in your profile before sending reports.")
     ai_summary = __generate_ai_report(current_player, master_session_id, db)
 
     scale_game = db.query(models.VAScaleGame).filter_by(
@@ -205,9 +207,11 @@ def generate_and_email_ai_report(
     ).all()
 
     print(f"AI Summary for {current_player.name}: {ai_summary}")
-    email_service.send_summary_report(
+    sent = email_service.send_summary_report(
         current_player.email, current_player.name, ai_summary, scale_game, engagement_games
     )
+    if not sent:
+        raise HTTPException(status_code=503, detail="Could not send report. Please try again later.")
     return {"message": "Email sent successfully"}
 
 

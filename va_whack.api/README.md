@@ -8,12 +8,12 @@ This project contains the back-end API for the "Vision Testing App with Gamifica
 
 This API serves as the central hub for the application, with the following key responsibilities:
 
-- **Player Management:** Handles new player registration and a secure, passwordless login flow using one-time PINs sent via email.
+- **Player Management:** Handles registration and username/password login. Email is collected for reports and is not a login credential.
 - **Multi-Game Support:** Designed to process data from multiple types of visual acuity games (Engagement Mode, VA OKN Fast Mode & VA Scal Mode ).
 - **Data Processing:** Receives raw trial data from game sessions, validates it, and uses game-specific algorithms to calculate clinical metrics like logMAR scores.
 - **Data Persistence:** Securely stores all player information, game sessions, raw trial data, and calculated analysis results in a PostgreSQL database.
 - **AI-Powered Reporting:** Integrates with the OpenAI API to generate user-friendly, narrative summaries of a player's performance after each session.
-- **Email Notifications:** Uses SendGrid to deliver both authentication PINs and the final AI-generated summary reports directly to the player's email.
+- **Email Notifications:** Delivers summary reports to the player's saved email through the email service. Registration and login do not send email.
 
 ---
 
@@ -105,3 +105,85 @@ Open your web browser and go to the following URL to see the interactive API doc
 
 ---
 
+
+
+## Username and password authentication
+
+`POST /players/register` accepts `name`, `username`, `password`, `email`, and
+`age_group`. It creates an active account and returns an access token immediately.
+`POST /auth/token` accepts only `username` and `password`. Both responses include
+`access_token`, `name`, `email`, and `ageGroup`; email is profile data for reports.
+The old login PIN request and registration verification endpoints are no longer available.
+
+Usernames are case-sensitive, trimmed, and limited to 100 characters. Passwords
+must contain at least 8 characters and at most 72 UTF-8 bytes and are stored as
+bcrypt hashes. Email remains required and unique at registration.
+
+### Deployment and existing accounts
+
+Schema changes are **not** run during API startup. Before deploying, stop API
+workers and run the following once from `va_whack.api` with `DATABASE_URL` set to
+a schema-owner connection, during a maintenance window:
+
+```sh
+python -m app.db.bootstrap
+```
+
+This creates missing tables, adds credential/email-confirmation columns and builds
+the unique username index. The index build blocks player writes, so schedule the
+maintenance window accordingly. Lock acquisition times out after five seconds;
+retry in a quieter window if necessary. Start workers afterward with the normal
+runtime role (SELECT/INSERT/UPDATE/DELETE privileges, including the new
+`auth_rate_limits` table and sequence privileges). It does not need DDL privileges.
+Back up the database before applying schema changes.
+
+Existing players retain their email, ID, and game history, but PIN-only accounts
+need credentials assigned by an operator after schema setup:
+
+```sh
+python -m app.db.set_credentials PLAYER_ID USERNAME
+```
+
+The command prompts for a password twice without echoing it. It supports
+operator-assisted password resets, including legacy profiles with missing name
+or age group. Resetting a password invalidates previously issued access tokens.
+Tokens issued before this version also require a fresh sign-in.
+
+### Report email confirmation
+
+Login and registration never require email delivery. In Profile, players request
+a six-digit code and confirm the saved address before sending reports. These
+endpoints require a signed-in player and cannot issue login tokens:
+
+- `GET /players/report-email`: current address and confirmation status.
+- `POST /players/report-email/request-confirmation`: send a code (15-minute expiry).
+- `POST /players/report-email/confirm`: accept `{ "code": "123456" }`.
+
+New and migrated accounts start with an unconfirmed report address. Confirmation
+codes are hashed, single-use, and invalidated when replaced; credential resets do
+not confirm email. Report delivery is blocked before generation/sending until the
+address is confirmed. The legacy `is_verified` field means the account is active;
+`email_verified` independently records proof of report-email ownership.
+
+### Optional seed account and abuse limits
+
+No seed account is created unless `ADMIN_PASSWORD` is explicitly set. Configure
+`ADMIN_USERNAME`, `ADMIN_EMAIL`, and `ADMIN_NAME` as needed. The password must meet
+the same limits as registration. Seeding never alters an existing account based
+on either username or email, and handles competing worker inserts safely. This
+ordinary account has no special privileges. Existing seed accounts created with
+the former default password must have that password rotated with the operator
+command above (removing the default does not change stored passwords).
+
+Login attempts use shared database counters: 10 per username and 50 per client
+address in a five-minute window, returning 429 with Retry-After when exceeded.
+Email confirmation allows three sends and ten verification attempts per account
+per 15 minutes. All attempts count, including successful ones. Configure the ASGI
+server to trust forwarded client addresses only from your known reverse proxy;
+do not enable trust for arbitrary callers. Rate-limit counters expire after a day.
+
+Run isolated authentication tests (no email or live database access):
+
+```sh
+python -m unittest discover -s tests -v
+```

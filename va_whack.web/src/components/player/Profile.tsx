@@ -8,6 +8,7 @@ import { Timer, BarChart3, Home, ChevronDown, ChevronUp, Globe, Info } from 'luc
 import { useUIStore } from '../../shared/zustand/ui_store';
 import toast from 'react-hot-toast';
 import { VAScaleChart } from '..';
+import { ReportEmailConfirmation } from './ReportEmailConfirmation';
 
 interface IProps {
 	user: IUserDetails;
@@ -125,7 +126,8 @@ export const Profile = ({ user, onExit }: IProps) => {
 			toast.success('AI report emailed successfully.');
 		} catch (error) {
 			console.error('Email send failed:', error);
-			toast.error('Failed to send AI report email.');
+			const detail = (error as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
+			toast.error(typeof detail === 'string' ? detail : 'Failed to send AI report email.');
 		} finally {
 			setLoadingMasterIdForEmail(null);
 		}
@@ -158,6 +160,7 @@ export const Profile = ({ user, onExit }: IProps) => {
 			</button>
 
 			<h1 className='text-3xl font-bold text-center mb-2 text-gray-800'>{t.profileTitle}</h1>
+			<ReportEmailConfirmation />
 			<p className='text-center text-gray-600 mb-8'>
 				{t.profilePlayer}: {user.name || user.email}
 			</p>
