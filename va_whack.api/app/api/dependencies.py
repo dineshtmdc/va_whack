@@ -11,6 +11,8 @@ from .. import models
 from ..repository import player_repo
 from ..db.session import get_db
 from ..core.config import settings
+from ..core import security
+import hmac
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
@@ -27,13 +29,15 @@ def get_current_player(token: str = Depends(oauth2_scheme), db: Session = Depend
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         # The player ID is stored in the "sub" (subject) claim of the token
         player_id: str = payload.get("sub")
-        if player_id is None:
-            raise credentials_exception
-    except JWTError:
+        player_id = int(player_id)
+    except (JWTError, ValueError, TypeError):
         raise credentials_exception
     
     # Fetch the player from the database using the ID from the token
     player = player_repo.get_by_id(db, player_id=int(player_id))
-    if player is None:
+    version = payload.get("pwd")
+    if (player is None or not player.is_verified or not player.hashed_password
+            or not isinstance(version, str)
+            or not hmac.compare_digest(version, security.password_version(player.hashed_password))):
         raise credentials_exception
     return player

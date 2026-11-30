@@ -47,6 +47,12 @@ class Settings:
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30))
 
     CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "http://localhost:5173")
+
+    # Optional seed account: never created without an explicit password.
+    ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "admin")
+    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD")
+    ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@va-whack.local")
+    ADMIN_NAME: str = os.getenv("ADMIN_NAME", "Administrator")
     
 # Create a single, importable instance of the settings
 settings = Settings()

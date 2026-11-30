@@ -4,7 +4,7 @@
 # va_whack.api\app\schemas\schemas.py
 # ==============================================================================
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import List, Optional
 from pydantic.alias_generators import to_camel
 
@@ -22,10 +22,28 @@ class BaseCamelModel(BaseModel):
 # Schema for creating a new player.
 # This Pydantic model defines the data required for a player registration request.
 # ==============================================================================
-class PlayerRegisterRequest(BaseModel):
+class CredentialsRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=8)
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def trim_username(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value):
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must be at most 72 UTF-8 bytes")
+        return value
+
+
+class PlayerRegisterRequest(CredentialsRequest):
     name: str
     email: EmailStr
     age_group: str
+
 # ==============================================================================
 # Schema for reading player data.
 # This Pydantic model defines the data shape for API responses containing player info.
@@ -34,37 +52,31 @@ class PlayerRegisterRequest(BaseModel):
 class PlayerRegisterResponse(BaseCamelModel):
     id: int
     name: str
+    username: str
     email: EmailStr
     age_group: str
     is_verified: bool
-# ==============================================================================
-# Schema for verifying a player's initial registration PIN.
-# ==============================================================================
-
-class PinVerify(BaseModel):
-    email: EmailStr
-    pin: str
-
 # ==============================================================================
 # Schema for the API response containing a JWT access token.
 # ==============================================================================
 class Token(BaseModel):
     access_token: str
     name: str
+    email: str
     ageGroup: str
 
 # ==============================================================================
-# Schema for requesting a new verification PIN (for registration or login).
+# Schema for logging in with a username and password.
+# Replaces the emailed PIN exchange: no second factor, so no PinRequest or TokenRequest.
 # ==============================================================================
-class PinRequest(BaseModel):
-    email: EmailStr
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1)
 
-# ==============================================================================
-# Schema for the data required to exchange a login PIN for an access token.
-# ==============================================================================
-class TokenRequest(BaseModel):
-    email: EmailStr
-    pin: str
+    @field_validator("username", mode="before")
+    @classmethod
+    def trim_username(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 
 
