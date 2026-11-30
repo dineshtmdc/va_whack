@@ -47,16 +47,6 @@ class Settings:
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30))
 
     CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "http://localhost:5173")
-
-    # Seed administrator, created on startup when that username does not exist yet.
-    #
-    # The default password is here so a fresh checkout can be signed into without setup. It is a development
-    # convenience and nothing more: anything exposed beyond a local machine should set ADMIN_PASSWORD, since a
-    # password living in source control is known to everyone with access to the repository.
-    ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "admin")
-    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "Test$1234")
-    ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@va-whack.local")
-    ADMIN_NAME: str = os.getenv("ADMIN_NAME", "Administrator")
     
 # Create a single, importable instance of the settings
 settings = Settings()

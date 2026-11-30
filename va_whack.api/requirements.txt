@@ -5,7 +5,7 @@ psycopg2-binary
 psycopg[binary]
 python-dotenv
 sendgrid
-bcrypt
+passlib[bcrypt]
 email-validator
 python-jose[cryptography]
 openai

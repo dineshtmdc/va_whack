@@ -8,7 +8,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .db.session import engine
-from .db import bootstrap
 from app.models.models import Base 
 from .api.endpoints import players_api, auth_api, games_api
 from .core.config import settings
@@ -16,12 +15,6 @@ from .core.config import settings
 # This will create the database tables if they don't exist
 # For a production app, use Alembic for migrations instead.
 Base.metadata.create_all(bind=engine)
-
-# create_all adds missing tables but not missing columns, so a database from before username and password
-# login needs the credential columns added, and the seed administrator has to exist for anyone to sign in at
-# all. Both steps are idempotent.
-bootstrap.ensure_login_columns(engine)
-bootstrap.ensure_admin_user()
 
 app = FastAPI(
     title="Vision Testing App API",

@@ -3,20 +3,25 @@
 import apiClient from '../utils/api-client.util';
 
 export const AuthService = {
-	/**
-	 * Registers a player and signs them in.
-	 *
-	 * There is no PIN to confirm any more, so the account is usable at once and this returns the same token
-	 * shape as login. The separate verify call it used to need is gone.
-	 */
-	registerPlayer: async (name: string, username: string, password: string, email: string, age_group: string) => {
-		const response = await apiClient.post('/players/register', { name, username, password, email, age_group });
+	// --- Player Registration Flow ---
+	registerPlayer: async (name: string, email: string, age_group: string) => {
+		const response = await apiClient.post('/players/register', { name, email, age_group });
 		return response;
 	},
 
-	/** Signs in with a username and password. Replaces the request-a-PIN then exchange-the-PIN pair. */
-	login: async (username: string, password: string) => {
-		const response = await apiClient.post('/auth/token', { username, password });
+	verifyPlayerPin: async (email: string, pin: string) => {
+		const response = await apiClient.post('/players/verify', { email, pin });
+		return response;
+	},
+
+	// --- Existing Player Login Flow ---
+	requestLoginPin: async (email: string) => {
+		const response = await apiClient.post('/auth/request-pin', { email });
+		return response;
+	},
+
+	getAuthToken: async (email: string, pin: string) => {
+		const response = await apiClient.post('/auth/token', { email, pin });
 		return response;
 	},
 };
