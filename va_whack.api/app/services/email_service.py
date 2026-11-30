@@ -1,16 +1,97 @@
 # ==============================================================================
 # This file contains services that interact with external APIs.
-# It abstracts the logic for sending emails via SendGrid.
+# It now sends emails via Gmail SMTP only.
 # va_whack.api\app\services\email_service.py
 # ==============================================================================
 
-from typing import List
+import base64
 import datetime
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail
+import smtplib
+import traceback
+from email.mime.text import MIMEText
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
+from app.core.security import settings
+
+from typing import Optional, List
 
 from app.models.models import EngagementGame, VAScaleGame
 from ..core.config import settings
+
+SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
+# Cache Gmail service (reuse across calls)
+_gmail_service = None
+
+
+def get_gmail_service():
+    """Authenticate with Gmail API using refresh token from settings."""
+    global _gmail_service
+    if _gmail_service:
+        return _gmail_service
+
+    creds = Credentials(
+        None,
+        refresh_token=settings.GMAIL_API_REFRESH_TOKEN,
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=settings.GMAIL_API_CLIENT_ID,
+        client_secret=settings.GMAIL_API_CLIENT_SECRET,
+        scopes=SCOPES,
+    )
+    creds.refresh(Request())  # ensures we always get a fresh access token
+    _gmail_service = build("gmail", "v1", credentials=creds)
+    return _gmail_service
+
+
+def send_via_gmail_api(to_email: str, subject: str, html_content: str) -> bool:
+    """Send email via Gmail API (preferred)."""
+    try:
+        service = get_gmail_service()
+        message = MIMEText(html_content, "html")
+        message["to"] = to_email
+        message["subject"] = subject
+        message["from"] = settings.GMAIL_API_USER
+
+        raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode()
+        send_result = (
+            service.users()
+            .messages()
+            .send(userId="me", body={"raw": raw_message})
+            .execute()
+        )
+        print(f"✅ Message sent successfully: {send_result['id']}")
+        return True
+    except Exception as e:
+        print(f"❌ Gmail API failed: {e}")
+        traceback.print_exc()
+        return False
+    
+def _send_via_gmail_smtp(to_email: str, subject: str, html_content: str) -> bool:
+    """
+    Send email using Gmail's free SMTP servers.
+    Requires:
+      - settings.GMAIL_SMTP_USER = your Gmail address
+      - settings.GMAIL_SMTP_APP_PASSWORD = 16-char app password
+    """
+    try:
+        msg = MIMEText(html_content, "html")
+        msg["Subject"] = subject
+        msg["From"] = settings.GMAIL_SMTP_USER
+        msg["To"] = to_email
+
+        with smtplib.SMTP(settings.SMTP_SERVER, settings.SMTP_PORT) as server:
+            server.starttls()
+            server.login(settings.GMAIL_SMTP_USER, settings.GMAIL_SMTP_APP_PASSWORD)
+            server.sendmail(settings.GMAIL_SMTP_USER, [to_email], msg.as_string())
+        return True
+    except Exception as e:
+        print(f"Gmail SMTP failed: {e}")
+        return False
+
+
+def send_email(to_email: str, subject: str, html_content: str, player_name: Optional[str] = "User") -> bool:
+    """Main send function – always uses Gmail API now."""
+    return send_via_gmail_api(to_email, subject, html_content)
 
 
 def build_common_email_template(player_name: str, content_html: str) -> str:
@@ -97,7 +178,7 @@ def build_common_email_template(player_name: str, content_html: str) -> str:
 
 
 # Sends a verification PIN email
-def send_verification_pin(recipient_email: str, pin: str):
+def send_verification_pin(user_name: str, recipient_email: str, pin: str):
     pin_html = f"""
         <h3>🔐 Verification Code</h3>
         <p>Thank you for registering for the Vision Testing App.</p>
@@ -106,24 +187,8 @@ def send_verification_pin(recipient_email: str, pin: str):
         <p>This PIN will expire in <strong>{settings.PIN_EXPIRATION_MINUTES} minutes</strong>.</p>
         <p>If you did not request this, please ignore this email.</p>
     """
-
-    html_content = build_common_email_template("User", pin_html)
-
-    message = Mail(
-        from_email=settings.SENDER_EMAIL,
-        to_emails=recipient_email,
-        subject='Vision Testing App Verification Code',
-        html_content=html_content
-    )
-
-    try:
-        sg = SendGridAPIClient(settings.SENDGRID_API_KEY)
-        response = sg.send(message)
-        print(f"Email sent to {recipient_email}, status code: {response.status_code}")
-        return True
-    except Exception as e:
-        print(f"Error sending email: {e}")
-        return False
+    html_content = build_common_email_template(user_name, pin_html)
+    return send_email(recipient_email, "Vision Testing App Verification Code", html_content)
 
 
 # Sends the AI-generated summary report to the player
@@ -150,7 +215,6 @@ def send_summary_report(
     # Add all 5 Engagement Game levels
     difficulty_levels = ["Very Easy", "Easy", "Medium", "Hard", "Very Hard"]
     engagement_blocks = []
-
     for i, game in enumerate(engagement_games[:5]):
         score = game.score
         level = difficulty_levels[i] if i < len(difficulty_levels) else f"Level {i+1}"
@@ -187,19 +251,4 @@ def send_summary_report(
     """
 
     html_content = build_common_email_template(player_name, combined_content)
-
-    message = Mail(
-        from_email=settings.SENDER_EMAIL,
-        to_emails=recipient_email,
-        subject='Your Vision Test Report and Summary',
-        html_content=html_content
-    )
-
-    try:
-        sg = SendGridAPIClient(settings.SENDGRID_API_KEY)
-        response = sg.send(message)
-        print(f"Summary report sent to {recipient_email}, status code: {response.status_code}")
-        return True
-    except Exception as e:
-        print(f"Error sending summary report: {e}")
-        return False
+    return send_email(recipient_email, "Your Vision Test Report and Summary", html_content, player_name)

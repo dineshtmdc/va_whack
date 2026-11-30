@@ -18,16 +18,28 @@ class Settings:
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL")
     
-    # Email
+    # Email - SendGrid (optional fallback)
     SENDGRID_API_KEY: str = os.getenv("SENDGRID_API_KEY")
     SENDER_EMAIL: str = os.getenv("SENDER_EMAIL")
     PIN_EXPIRATION_MINUTES: int = 15
+
+    # Gmail SMTP
+    GMAIL_SMTP_USER: str = os.getenv("SMTP_USERNAME")
+    GMAIL_SMTP_APP_PASSWORD: str = os.getenv("SMTP_PASSWORD")
+    SMTP_SERVER: str = os.getenv("SMTP_SERVER", "smtp.gmail.com")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", 587))
     
     # AI Reporting
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY")
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o")
     OPENAI_TEMPERATURE: float = float(os.getenv("OPENAI_TEMPERATURE", 0.6))
     OPENAI_MAX_TOKENS: int = int(os.getenv("OPENAI_MAX_TOKENS", 10000))
+
+        # Gmail API
+    GMAIL_API_CLIENT_ID: str = os.getenv("GMAIL_API_CLIENT_ID")
+    GMAIL_API_CLIENT_SECRET: str = os.getenv("GMAIL_API_CLIENT_SECRET")
+    GMAIL_API_REFRESH_TOKEN: str = os.getenv("GMAIL_API_REFRESH_TOKEN")
+    GMAIL_API_USER: str = os.getenv("GMAIL_API_USER")  # usually your Gmail address
 
     # JWT Security
     SECRET_KEY: str = os.getenv("SECRET_KEY")

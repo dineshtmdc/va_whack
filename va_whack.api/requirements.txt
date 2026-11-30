@@ -2,6 +2,7 @@ fastapi
 uvicorn[standard]
 sqlalchemy
 psycopg2-binary
+psycopg[binary]
 python-dotenv
 sendgrid
 bcrypt
@@ -9,3 +10,7 @@ email-validator
 python-jose[cryptography]
 openai
 reportlab
+google-api-python-client
+google-auth
+google-auth-oauthlib
+google-auth-httplib2
