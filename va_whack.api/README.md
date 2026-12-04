@@ -137,8 +137,10 @@ runtime role (SELECT/INSERT/UPDATE/DELETE privileges, including the new
 `auth_rate_limits` table and sequence privileges). It does not need DDL privileges.
 Back up the database before applying schema changes.
 
-Existing players retain their email, ID, and game history, but PIN-only accounts
-need credentials assigned by an operator after schema setup:
+Existing players retain their email, ID, and game history. PIN-only players can
+use **Forgot password / Previously registered?** on the login screen to choose a
+username and password after confirming a reset code sent to their registered
+email. Operators can also assign credentials after schema setup:
 
 ```sh
 python -m app.db.set_credentials PLAYER_ID USERNAME
@@ -187,3 +189,46 @@ Run isolated authentication tests (no email or live database access):
 ```sh
 python -m unittest discover -s tests -v
 ```
+
+
+### Password recovery (including previous PIN-only users)
+
+Select **Forgot password / Previously registered?** from the login screen, enter
+the original registered email, then paste the emailed recovery code and a new
+password. Previous PIN-only users choose an available username; users who already
+have a username keep it, and it is shown after the reset. The player ID, profile,
+and game history are preserved. Sign in normally afterward.
+
+- `POST /auth/password-reset/request` accepts `{ "email": "player@example.com" }`.
+  It returns the same generic message and a fresh browser challenge/reference for
+  every email. Foreground work is identical; account lookup and mail delivery
+  happen only in the background. Keep this form open until completion.
+- `POST /auth/password-reset/complete` accepts `email`, `code`, `challenge`, `password`, and an
+  optional `username` (required only when the account has no username).
+- Each request has an independent 192-bit email code and 256-bit browser secret.
+  Only hashes are stored. Match the reference in the email with the open form.
+  Requests do not supersede each other, so reordered deliveries cannot replace a
+  valid code. Codes expire after 15 minutes and are single-use; password changes
+  invalidate all outstanding codes and old sessions.
+- Requests are limited to 3 per email/client pair and 20 per client address per
+  15 minutes. Completions allow 10 attempts per secret challenge and 50 per client.
+  There is no hard victim-email quota that another client can exhaust. High-entropy
+  codes prevent distributed guessing without imposing a global victim lockout.
+- Inactive password accounts cannot be reactivated using password recovery.
+  Legacy PIN-only accounts can establish credentials by proving email ownership.
+- Report-email confirmation remains a separate step; reset codes cannot be used
+  to confirm report email or as login tokens.
+
+Before deploying this update, run `python -m app.db.bootstrap` using the deployment
+procedure above to create `password_recovery_challenges`. Grant the runtime role DML privileges
+on that table. Deploy the frontend and API together and configure the existing
+email service for code delivery. Automated tests mock email transport; no real
+recovery emails are sent by the test suite.
+
+
+The earlier PR revision's `password_resets` table is no longer read and may be
+retained; no destructive migration is required. Any recovery begun with that
+revision must be requested again. Deploy frontend and API together because the
+completion payload now includes the browser challenge. Gmail refresh and send
+transports use 10-second timeouts, static discovery, no send/auth retries, and
+separate transports per send. Recovery UI text and errors support English and Māori.

@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 from app.core.rate_limit import enforce_limit
 from app.db import bootstrap
 from app.models.models import Base, Player
+from app.api.endpoints.password_reset_api import request_reset, complete_reset, ResetRequest, ResetComplete
+from fastapi import BackgroundTasks
 
 
 @unittest.skipUnless(os.getenv("RUN_LOCAL_POSTGRES_TESTS") == "1", "Opt-in local PostgreSQL test")
@@ -61,6 +63,29 @@ class PostgreSQLAuthenticationTests(unittest.TestCase):
                     list(pool.map(lambda _: bootstrap.ensure_admin_user(), range(4)))
             with Session(engine) as db:
                 self.assertEqual(db.query(Player).filter_by(username="seed").count(), 1)
+
+            with Session(engine) as db:
+                tasks = BackgroundTasks()
+                response = request_reset(ResetRequest(email="legacy@example.com"), tasks, db)
+            with patch("app.api.endpoints.password_reset_api.SessionLocal", side_effect=lambda: Session(engine)), patch(
+                "app.services.email_service.send_password_reset", return_value=True
+            ):
+                import asyncio
+                asyncio.run(tasks())
+            code = tasks.tasks[0].args[2]
+
+            def reset_once(_):
+                with Session(engine) as db:
+                    try:
+                        complete_reset(ResetComplete(email="legacy@example.com", code=code, challenge=response["challenge"],
+                                                     password="new-password", username="legacy"), db)
+                        return 200
+                    except HTTPException as error:
+                        return error.status_code
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(reset_once, range(2)))
+            self.assertEqual(sorted(results), [200, 400])
         finally:
             engine.dispose()
             with admin.begin() as connection:

@@ -8,7 +8,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .db import bootstrap
-from .api.endpoints import players_api, auth_api, games_api, email_verification_api
+from .api.endpoints import players_api, auth_api, games_api, email_verification_api, password_reset_api
 from .core.config import settings
 
 # Schema setup is an explicit deployment step: python -m app.db.bootstrap.
@@ -37,6 +37,7 @@ app.add_middleware(
 app.include_router(players_api.router, prefix="/players", tags=["Players"])
 app.include_router(email_verification_api.router, prefix="/players", tags=["Report email"])
 app.include_router(auth_api.router, prefix="/auth", tags=["Authentication"])
+app.include_router(password_reset_api.router, prefix="/auth", tags=["Password recovery"])
 app.include_router(games_api.router, prefix="/api", tags=["Games API"])
 
 

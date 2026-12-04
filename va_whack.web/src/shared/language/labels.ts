@@ -4,6 +4,28 @@ export type Lang = 'en' | 'mi';
 
 export const labels = {
 	en: {
+        recovery: {
+            link: 'Forgot password / Previously registered?',
+            title: 'Reset password or set up an existing account',
+            intro: 'Use your registered email. Previous PIN-only players can choose a username and password without losing their results or history.',
+            email: 'Registered email', code: 'Recovery code',
+            codeHint: 'Copy the code from the email matching this request reference. It expires in 15 minutes.',
+            reference: 'Request reference',
+            username: 'Choose a username (previous PIN-only accounts)',
+            usernameHint: 'Existing usernames stay unchanged and are shown after reset.',
+            password: 'New password', confirm: 'Confirm new password',
+            wait: 'Please wait…', save: 'Save password', send: 'Send reset code',
+            resend: 'Send another code', otherEmail: 'Use another email', back: 'Back to login',
+            sent: 'If an eligible account uses this email, a reset code will be sent. Check your inbox and spam folder.',
+            success: 'Password saved. Sign in as {username}.',
+            passwordLength: 'Use at least 8 characters and no more than 72 UTF-8 bytes.',
+            mismatch: 'Passwords do not match.', failure: 'Unable to reset your password. Please try again.',
+            invalidCode: 'Invalid or expired code. Use the email matching the request reference shown here.',
+            usernameRequired: 'Choose a username for your existing account.',
+            usernameTaken: 'Username already taken. Please choose another.',
+            rateLimited: 'Too many attempts from this device. Please try again later.',
+        },
+
 		// Login & Game Selector Labels
 		centerTitle: 'Vision Testing App with Gamification',
 		centerSubtitle: 'Welcome',
@@ -123,6 +145,28 @@ export const labels = {
 	},
 
 	mi: {
+        recovery: {
+            link: 'Kua wareware te kupuhipa / Kua rēhita kē?',
+            title: 'Tautuhi anō i te kupuhipa, whakarite rānei i tō pūkete',
+            intro: 'Whakamahia tō īmēra rēhita. Ka taea e ngā kaitākaro PIN o mua te kōwhiri ingoa kaiwhakamahi me te kupuhipa. Ka mau tonu ō hua me tō hītori.',
+            email: 'Īmēra rēhita', code: 'Waehere whakaora',
+            codeHint: 'Tāruatia te waehere mai i te īmēra e hāngai ana ki tēnei tohutoro tono. Ka pau i te 15 meneti.',
+            reference: 'Tohutoro tono',
+            username: 'Kōwhiria he ingoa kaiwhakamahi (mō ngā pūkete PIN o mua)',
+            usernameHint: 'Ka mau tonu ngā ingoa kaiwhakamahi o nāianei, ā, ka whakaaturia i muri i te tautuhi anō.',
+            password: 'Kupuhipa hou', confirm: 'Whakaū i te kupuhipa hou',
+            wait: 'Taihoa…', save: 'Tiakina te kupuhipa', send: 'Tukua he waehere whakaora',
+            resend: 'Tukua he waehere anō', otherEmail: 'Whakamahia he īmēra kē', back: 'Hoki ki te takiuru',
+            sent: 'Mēnā he pūkete e tika ana mō tēnei īmēra, ka tukuna he waehere whakaora. Tirohia tō pouakauru me te kōpaki paraurehe.',
+            success: 'Kua tiakina te kupuhipa. Takiuru hei {username}.',
+            passwordLength: 'Kia 8 neke atu ngā pūāhua, kaua e neke atu i te 72 paita UTF-8.',
+            mismatch: 'Kāore ngā kupuhipa e ōrite ana.', failure: 'Kāore i taea te tautuhi anō i tō kupuhipa. Me ngana anō.',
+            invalidCode: 'Kua hē, kua pau rānei te waehere. Whakamahia te īmēra e hāngai ana ki te tohutoro tono kei konei.',
+            usernameRequired: 'Kōwhiria he ingoa kaiwhakamahi mō tō pūkete.',
+            usernameTaken: 'Kua whakamahia kētia tēnei ingoa kaiwhakamahi. Kōwhiria he ingoa kē.',
+            rateLimited: 'He maha rawa ngā whakamātau mai i tēnei pūrere. Me ngana anō ā muri ake.',
+        },
+
 		// Translations (Māori)
 		centerTitle: 'Taupānga Whakamātau Kite me te Whakamahi Kēmu',
 		centerSubtitle: 'Nau mai',
