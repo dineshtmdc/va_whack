@@ -10,6 +10,8 @@ import smtplib
 import traceback
 from email.mime.text import MIMEText
 from google.auth.transport.requests import Request
+from google_auth_httplib2 import AuthorizedHttp
+import httplib2
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from app.core.security import settings
@@ -20,27 +22,27 @@ from app.models.models import EngagementGame, VAScaleGame
 from ..core.config import settings
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
-# Cache Gmail service (reuse across calls)
-_gmail_service = None
+# Each send owns its transport; httplib2 clients are not thread-safe.
+MAIL_TIMEOUT_SECONDS = 10
+
+
+class BoundedRefreshRequest(Request):
+    def __call__(self, *args, **kwargs):
+        kwargs["timeout"] = MAIL_TIMEOUT_SECONDS
+        return super().__call__(*args, **kwargs)
 
 
 def get_gmail_service():
-    """Authenticate with Gmail API using refresh token from settings."""
-    global _gmail_service
-    if _gmail_service:
-        return _gmail_service
-
+    """Bound refresh and Gmail transport calls, without automatic auth retries."""
     creds = Credentials(
-        None,
-        refresh_token=settings.GMAIL_API_REFRESH_TOKEN,
+        None, refresh_token=settings.GMAIL_API_REFRESH_TOKEN,
         token_uri="https://oauth2.googleapis.com/token",
         client_id=settings.GMAIL_API_CLIENT_ID,
-        client_secret=settings.GMAIL_API_CLIENT_SECRET,
-        scopes=SCOPES,
+        client_secret=settings.GMAIL_API_CLIENT_SECRET, scopes=SCOPES,
     )
-    creds.refresh(Request())  # ensures we always get a fresh access token
-    _gmail_service = build("gmail", "v1", credentials=creds)
-    return _gmail_service
+    creds.refresh(BoundedRefreshRequest())
+    http = AuthorizedHttp(creds, http=httplib2.Http(timeout=MAIL_TIMEOUT_SECONDS), max_refresh_attempts=0)
+    return build("gmail", "v1", http=http, cache_discovery=False, static_discovery=True)
 
 
 def send_via_gmail_api(to_email: str, subject: str, html_content: str) -> bool:
@@ -57,7 +59,7 @@ def send_via_gmail_api(to_email: str, subject: str, html_content: str) -> bool:
             service.users()
             .messages()
             .send(userId="me", body={"raw": raw_message})
-            .execute()
+            .execute(num_retries=0)
         )
         print(f"✅ Message sent successfully: {send_result['id']}")
         return True
@@ -79,7 +81,7 @@ def _send_via_gmail_smtp(to_email: str, subject: str, html_content: str) -> bool
         msg["From"] = settings.GMAIL_SMTP_USER
         msg["To"] = to_email
 
-        with smtplib.SMTP(settings.SMTP_SERVER, settings.SMTP_PORT) as server:
+        with smtplib.SMTP(settings.SMTP_SERVER, settings.SMTP_PORT, timeout=MAIL_TIMEOUT_SECONDS) as server:
             server.starttls()
             server.login(settings.GMAIL_SMTP_USER, settings.GMAIL_SMTP_APP_PASSWORD)
             server.sendmail(settings.GMAIL_SMTP_USER, [to_email], msg.as_string())
@@ -175,6 +177,19 @@ def build_common_email_template(player_name: str, content_html: str) -> str:
 </body>
 </html>
 """
+
+
+def send_password_reset(recipient_email: str, code: str, reference: str):
+    html = (
+        "<h3>Reset your Vision Testing App password</h3>"
+        f"<p>Recovery request: <strong>{reference}</strong>. Use the form showing this reference.</p>"
+        "<p>Copy this code into that form:</p>"
+        f"<h2>{code}</h2>"
+        "<p>This code expires in 15 minutes. If you previously used email PIN login, "
+        "you can choose a username and password for your existing account.</p>"
+        "<p>If you did not request this, ignore this email. Your password has not changed.</p>"
+    )
+    return send_email(recipient_email, "Reset your Vision Testing App password", html)
 
 
 def send_report_email_confirmation(recipient_email: str, code: str):
