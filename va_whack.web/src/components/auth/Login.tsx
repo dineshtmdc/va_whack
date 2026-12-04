@@ -124,7 +124,7 @@ export const Login = () => {
 		setPlayerType('existing');
 		setErrorMessage('');
 		setRecovering(false);
-		toast.success(`Password saved. Sign in as ${savedUsername}.`, { duration: 7000 });
+		toast.success(t.recovery.success.replace('{username}', savedUsername), { duration: 7000 });
 	}} />;
 
 	return (
@@ -149,7 +149,7 @@ export const Login = () => {
 
 			<div className='bg-white shadow-xl rounded-xl border border-gray-200 p-8 w-full max-w-xl space-y-6 z-10'>
 				<h3 className='text-2xl font-bold text-center text-gray-800 mb-2'>{t.login}</h3>
-				<button type='button' disabled={loading} onClick={() => setRecovering(true)} className='w-full text-blue-700 underline'>Forgot password / Previously registered?</button>
+				<button type='button' disabled={loading} onClick={() => setRecovering(true)} className='w-full text-blue-700 underline'>{t.recovery.link}</button>
 
 				<div className='flex justify-center gap-6 border-b border-gray-300 pb-4'>
 					<label className='flex items-center gap-2 cursor-pointer'>

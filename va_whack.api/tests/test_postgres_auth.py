@@ -64,13 +64,20 @@ class PostgreSQLAuthenticationTests(unittest.TestCase):
             with Session(engine) as db:
                 self.assertEqual(db.query(Player).filter_by(username="seed").count(), 1)
 
-            with Session(engine) as db, patch("app.api.endpoints.password_reset_api.secrets.randbelow", return_value=123456):
-                request_reset(ResetRequest(email="legacy@example.com"), BackgroundTasks(), db)
+            with Session(engine) as db:
+                tasks = BackgroundTasks()
+                response = request_reset(ResetRequest(email="legacy@example.com"), tasks, db)
+            with patch("app.api.endpoints.password_reset_api.SessionLocal", side_effect=lambda: Session(engine)), patch(
+                "app.services.email_service.send_password_reset", return_value=True
+            ):
+                import asyncio
+                asyncio.run(tasks())
+            code = tasks.tasks[0].args[2]
 
             def reset_once(_):
                 with Session(engine) as db:
                     try:
-                        complete_reset(ResetComplete(email="legacy@example.com", code="123456",
+                        complete_reset(ResetComplete(email="legacy@example.com", code=code, challenge=response["challenge"],
                                                      password="new-password", username="legacy"), db)
                         return 200
                     except HTTPException as error:

@@ -320,8 +320,10 @@ class AuthRateLimit(Base):
 
 
 class PasswordReset(Base):
-    __tablename__ = "password_resets"
-    player_id = Column(Integer, ForeignKey("players.id"), primary_key=True)
+    __tablename__ = "password_recovery_challenges"
+    id = Column(String(64), primary_key=True)
+    email_hash = Column(String(64), nullable=False)
+    player_id = Column(Integer, ForeignKey("players.id"), nullable=True, index=True)
     code_hash = Column(String(64), nullable=False)
     expires_at = Column(BigInteger, nullable=False)
-    credential_version = Column(String(64), nullable=False)
+    credential_version = Column(String(64), nullable=True)

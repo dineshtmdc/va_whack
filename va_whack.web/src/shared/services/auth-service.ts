@@ -4,8 +4,8 @@ import apiClient from '../utils/api-client.util';
 
 export const AuthService = {
 	requestPasswordReset: (email: string) => apiClient.post('/auth/password-reset/request', { email }),
-	completePasswordReset: (email: string, code: string, password: string, username?: string) =>
-		apiClient.post('/auth/password-reset/complete', { email, code, password, username }),
+	completePasswordReset: (email: string, code: string, password: string, challenge: string, username?: string) =>
+		apiClient.post('/auth/password-reset/complete', { email, code, password, challenge, username }),
 	/**
 	 * Registers a player and signs them in.
 	 *
