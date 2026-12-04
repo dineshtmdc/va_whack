@@ -9,12 +9,14 @@ import { MousePointerClick, Rabbit, Eye, Circle, Mouse, Rat, EyeClosed, EyeOff, 
 import { AuthService, labels, useUIStore } from '../../shared';
 
 import toast from 'react-hot-toast';
+import { PasswordReset } from './PasswordReset';
 
 /** Shortest password accepted when registering. Checked here so the failure is immediate rather than a 4xx. */
 const MIN_PASSWORD_LENGTH = 8;
 
 export const Login = () => {
 	const { login } = useAuth();
+	const [recovering, setRecovering] = useState(false);
 
 	const [playerType, setPlayerType] = useState<'new' | 'existing'>('new');
 
@@ -116,6 +118,15 @@ export const Login = () => {
 			.sort(() => Math.random() - 0.5);
 	}, []);
 
+	if (recovering) return <PasswordReset onBack={() => setRecovering(false)} onComplete={(savedUsername) => {
+		setUsername(savedUsername);
+		setPassword('');
+		setPlayerType('existing');
+		setErrorMessage('');
+		setRecovering(false);
+		toast.success(`Password saved. Sign in as ${savedUsername}.`, { duration: 7000 });
+	}} />;
+
 	return (
 		<div className='relative min-h-screen w-full flex flex-col items-center justify-center bg-gray-100'>
 			{/* Background icons */}
@@ -138,6 +149,7 @@ export const Login = () => {
 
 			<div className='bg-white shadow-xl rounded-xl border border-gray-200 p-8 w-full max-w-xl space-y-6 z-10'>
 				<h3 className='text-2xl font-bold text-center text-gray-800 mb-2'>{t.login}</h3>
+				<button type='button' disabled={loading} onClick={() => setRecovering(true)} className='w-full text-blue-700 underline'>Forgot password / Previously registered?</button>
 
 				<div className='flex justify-center gap-6 border-b border-gray-300 pb-4'>
 					<label className='flex items-center gap-2 cursor-pointer'>

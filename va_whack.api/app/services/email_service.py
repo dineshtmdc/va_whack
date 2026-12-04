@@ -177,6 +177,18 @@ def build_common_email_template(player_name: str, content_html: str) -> str:
 """
 
 
+def send_password_reset(recipient_email: str, code: str):
+    html = (
+        "<h3>Reset your Vision Testing App password</h3>"
+        "<p>Enter this code in the password reset form:</p>"
+        f"<h2>{code}</h2>"
+        "<p>This code expires in 15 minutes. If you previously used email PIN login, "
+        "you can choose a username and password for your existing account.</p>"
+        "<p>If you did not request this, ignore this email. Your password has not changed.</p>"
+    )
+    return send_email(recipient_email, "Reset your Vision Testing App password", html)
+
+
 def send_report_email_confirmation(recipient_email: str, code: str):
     html = (
         "<h3>Confirm your report email</h3>"

@@ -317,3 +317,11 @@ class AuthRateLimit(Base):
     key = Column(String(64), primary_key=True)
     window_start = Column(BigInteger, nullable=False, index=True)
     attempts = Column(Integer, nullable=False)
+
+
+class PasswordReset(Base):
+    __tablename__ = "password_resets"
+    player_id = Column(Integer, ForeignKey("players.id"), primary_key=True)
+    code_hash = Column(String(64), nullable=False)
+    expires_at = Column(BigInteger, nullable=False)
+    credential_version = Column(String(64), nullable=False)

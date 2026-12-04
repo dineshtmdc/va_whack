@@ -137,8 +137,10 @@ runtime role (SELECT/INSERT/UPDATE/DELETE privileges, including the new
 `auth_rate_limits` table and sequence privileges). It does not need DDL privileges.
 Back up the database before applying schema changes.
 
-Existing players retain their email, ID, and game history, but PIN-only accounts
-need credentials assigned by an operator after schema setup:
+Existing players retain their email, ID, and game history. PIN-only players can
+use **Forgot password / Previously registered?** on the login screen to choose a
+username and password after confirming a reset code sent to their registered
+email. Operators can also assign credentials after schema setup:
 
 ```sh
 python -m app.db.set_credentials PLAYER_ID USERNAME
@@ -187,3 +189,32 @@ Run isolated authentication tests (no email or live database access):
 ```sh
 python -m unittest discover -s tests -v
 ```
+
+
+### Password recovery (including previous PIN-only users)
+
+Select **Forgot password / Previously registered?** from the login screen, enter
+the original registered email, then enter the emailed six-digit code and a new
+password. Previous PIN-only users choose an available username; users who already
+have a username keep it, and it is shown after the reset. The player ID, profile,
+and game history are preserved. Sign in normally afterward.
+
+- `POST /auth/password-reset/request` accepts `{ "email": "player@example.com" }`.
+  It always returns the same response for known, unknown, and inactive accounts;
+  email is sent as a background task only for eligible accounts.
+- `POST /auth/password-reset/complete` accepts `email`, `code`, `password`, and an
+  optional `username` (required only when the account has no username).
+- Codes are hashed, expire in 15 minutes, are single-use, and superseded by a new
+  request. Password changes invalidate outstanding reset codes and old sessions.
+- Requests are limited to 3 per email and 20 per client address per 15 minutes;
+  completions are limited to 10 per email and 50 per client per 15 minutes.
+- Inactive password accounts cannot be reactivated using password recovery.
+  Legacy PIN-only accounts can establish credentials by proving email ownership.
+- Report-email confirmation remains a separate step; reset codes cannot be used
+  to confirm report email or as login tokens.
+
+Before deploying this update, run `python -m app.db.bootstrap` using the deployment
+procedure above to create `password_resets`. Grant the runtime role DML privileges
+on that table. Deploy the frontend and API together and configure the existing
+email service for code delivery. Automated tests mock email transport; no real
+recovery emails are sent by the test suite.
